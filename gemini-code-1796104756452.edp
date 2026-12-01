@@ -1,0 +1,65 @@
+// 軸対称 (r, z) 断面メッシュ生成（修正版）
+real rCore   = 0.20;
+real tShroud = 0.04;
+real wAnn    = 0.16;
+real tGraph  = 0.08;
+
+real zBotGap = 0.08;
+real hShroud = 0.60;
+real zTopGap = 0.08;
+real tBotGr  = 0.08;
+real tTopGr  = 0.08;
+
+real r0 = 0.0;
+real r1 = rCore;
+real r2 = r1 + tShroud;
+real r3 = r2 + wAnn;
+real r4 = r3 + tGraph;
+
+real z0 = 0.0;
+real z1 = z0 + tBotGr;
+real z2 = z1 + zBotGap;
+real z3 = z2 + hShroud;
+real z4 = z3 + zTopGap;
+real z5 = z4 + tTopGr;
+
+int nR1 = 16, nTS = 6, nRA = 16, nTG = 8;
+int nZB = 8, nZG = 8, nZS = 40, nZT = 8;
+
+int regFluid  = 1;
+int regShroud = 2;
+int regGraph  = 3;
+
+int bcAxis    = 10; // 対称軸 (r = 0)
+int bcOuter   = 20; // 外壁グラファイト外周
+int bcFluidGr = 30; // 流体 - 外壁グラファイト界面
+int bcShroud  = 40; // 流体 - シュラウド界面
+
+// --- 外壁グラファイト外周 ---
+border GOutBot(t=0, 1){ x = r0 + t*(r4 - r0); y = z0; label = bcOuter; }
+border GOutRgt(t=0, 1){ x = r4; y = z0 + t*(z5 - z0); label = bcOuter; }
+border GOutTop(t=0, 1){ x = r4 - t*(r4 - r0); y = z5; label = bcOuter; }
+border GOutLftAxis(t=0, 1){ x = r0; y = z5 - t*(z5 - z1); label = bcAxis; }
+border GOutLftBot(t=0, 1){ x = r0; y = z1 - t*(z1 - z0); label = bcOuter; }
+
+// --- 流体 - 外壁グラファイト内面（対称軸と壁面を分離） ---
+border FBotAxis(t=0, 1){ x = r0; y = z1; label = bcAxis; } // コーナー点用（必要なら省略可）
+border FInBot(t=0, 1){ x = r0 + t*(r3 - r0); y = z1; label = bcFluidGr; }
+border FInRgt(t=0, 1){ x = r3; y = z1 + t*(z4 - z1); label = bcFluidGr; }
+border FInTop(t=0, 1){ x = r3 - t*(r3 - r0); y = z4; label = bcFluidGr; }
+border FInLft(t=0, 1){ x = r0; y = z4 - t*(z1 - z1); label = bcAxis; }
+border FInLftAxis(t=0, 1){ x = r0; y = z4 - t*(z4 - z1); label = bcAxis; }
+
+// --- シュラウド（上下開放の縦仕切り壁） ---
+border ShBot(t=0, 1){ x = r1 + t*(r2 - r1); y = z2; label = bcShroud; }
+border ShRgt(t=0, 1){ x = r2; y = z2 + t*(z3 - z2); label = bcShroud; }
+border ShTop(t=0, 1){ x = r2 - t*(r2 - r1); y = z3; label = bcShroud; }
+border ShLft(t=0, 1){ x = r1; y = z3 - t*(z3 - z2); label = bcShroud; }
+
+// 確認：まずは単一メッシュまたは各領域の buildmesh が通るか切り分け
+mesh ThShroud = buildmesh(
+    ShBot(nTS) + ShRgt(nZS) + ShTop(nTS) + ShLft(nZS)
+);
+ThShroud = change(ThShroud, region = regShroud);
+
+plot(ThShroud, wait = true, cmm = "Shroud Mesh Check");
